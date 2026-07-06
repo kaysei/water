@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Water Billing Statement</title>
+<style>
+  :root {
+    --blue: #1a73e8;
+    --blue-dark: #1558b0;
+    --blue-light: #e8f0fe;
+    --ink: #1f2937;
+    --muted: #6b7280;
+    --line: #d1d5db;
+    --bg: #f0f4ff;
+    --white: #ffffff;
+    --green: #16a34a;
+    --red: #dc2626;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: Arial, sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 16px;
+  }
+
+  .school-header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  .school-header .school-name {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .school-header .dept {
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--blue);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-top: 2px;
+  }
+
+  .main-card {
+    background: var(--white);
+    border-radius: 16px;
+    box-shadow: 0 4px 24px rgba(26,115,232,0.10), 0 1px 4px rgba(0,0,0,0.06);
+    padding: 36px 32px;
+    width: 100%;
+    max-width: 560px;
+    border: 1.5px solid #c7d7fa;
+  }
+
+  .billing-title {
+    text-align: center;
+    font-size: 24px;
+    font-weight: bold;
+    color: var(--blue);
+    margin-bottom: 28px;
+    letter-spacing: 0.01em;
+  }
+
+  label {
+    display: block;
+    font-size: 14px;
+    font-weight: bold;
+    color: var(--ink);
+    margin-bottom: 6px;
+    margin-top: 18px;
+  }
+
+  label:first-of-type { margin-top: 0; }
+
+  input[type="text"],
+  input[type="number"],
+  select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid var(--line);
+    border-radius: 7px;
+    font-size: 14px;
+    color: var(--ink);
+    background: var(--white);
+    transition: border-color 0.15s;
+  }
+
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(26,115,232,0.12);
+  }
+
+  .btn-generate {
+    margin-top: 22px;
+    width: 100%;
+    padding: 13px;
+    background: var(--blue);
+    color: var(--white);
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: background 0.15s;
+  }
+
+  .btn-generate:hover { background: var(--blue-dark); }
+
+  .transaction-counter {
+    margin-top: 14px;
+    font-size: 14px;
+    font-weight: bold;
+    color: var(--blue);
+  }
+
+  .bill-output {
+    margin-top: 16px;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 16px 18px;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 13px;
+    color: var(--ink);
+    white-space: pre;
+    line-height: 1.7;
+    min-height: 40px;
+    display: none;
+  }
+
+  .bill-output.visible { display: block; }
+
+  .error-msg {
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--red);
+    font-weight: bold;
+    display: none;
+  }
+
+  .error-msg.visible { display: block; }
+
+  .divider-line {
+    border: none;
+    border-top: 1.5px solid var(--line);
+    margin: 24px 0 18px;
+  }
+
+  .history-section {
+    width: 100%;
+    max-width: 560px;
+    margin-top: 28px;
+  }
+
+  .history-title {
+    font-size: 15px;
+    font-weight: bold;
+    color: var(--ink);
+    margin-bottom: 10px;
+  }
+
+  .history-table-wrap { overflow-x: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    background: var(--white);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+  }
+
+  thead {
+    background: var(--blue);
+    color: var(--white);
+  }
+
+  thead th {
+    padding: 10px 12px;
+    text-align: left;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+
+  tbody tr { border-bottom: 1px solid var(--line); }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--blue-light); }
+  tbody td { padding: 9px 12px; color: var(--ink); }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: bold;
+    color: var(--white);
+  }
+
+  .badge-regular  { background: #6b7280; }
+  .badge-senior   { background: #0e9f6e; }
+  .badge-solo     { background: #9061f9; }
+
+  footer {
+    margin-top: 36px;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  @media (max-width: 500px) {
+    .main-card { padding: 24px 16px; }
+    .billing-title { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="school-header">
+  <div class="school-name">
+    De La Salle University – Dasmariñas<br>
+    College of Information and Computer Studies
+  </div>
+  <div class="dept">Information Technology Department</div>
+</div>
+
+<div class="main-card">
+
+  <div class="billing-title">Water Billing Statement</div>
+
+  <label for="customerName">Customer Name</label>
+  <input type="text" id="customerName" placeholder="Enter customer name">
+
+  <label for="consumption">Water Consumption (Cubic Meter)</label>
+  <input type="number" id="consumption" placeholder="Enter cubic meters consumed" min="1">
+
+  <label for="customerType">Customer Type</label>
+  <select id="customerType">
+    <option value="Regular">Regular</option>
+    <option value="Senior Citizen">Senior Citizen</option>
+    <option value="Solo Parent">Solo Parent</option>
+  </select>
+
+  <button class="btn-generate" onclick="generateBill()">Generate Bill</button>
+
+  <div class="transaction-counter" id="transactionCounter">Transactions Processed : 0</div>
+
+  <div class="error-msg" id="errorMsg"></div>
+
+  <hr class="divider-line" id="dividerLine" style="display:none">
+
+  <pre class="bill-output" id="billOutput"></pre>
+
+</div>
+
+<div class="history-section" id="historySection" style="display:none">
+  <div class="history-title">Transaction History</div>
+  <div class="history-table-wrap">
+    <table id="historyTable">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Customer Name</th>
+          <th>Usage (cu.m)</th>
+          <th>Rate</th>
+          <th>Type</th>
+          <th>Amount</th>
+          <th>Discount</th>
+          <th>Total Bill</th>
+        </tr>
+      </thead>
+      <tbody id="historyBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<footer>
+  Water Billing Statement System &nbsp;·&nbsp; DLSU-D IT Department &nbsp;·&nbsp; For educational use only
+</footer>
+
+<script>
+  const scriptURL = 'PASTE_YOUR_GOOGLE_APPS_SCRIPT_URL_HERE';
+
+  let transactionCount = 0;
+  const transactions = [];
+
+  function generateBill() {
+
+    const errorMsg  = document.getElementById('errorMsg');
+    const billOutput = document.getElementById('billOutput');
+    errorMsg.classList.remove('visible');
+    billOutput.classList.remove('visible');
+
+    const customerName   = document.getElementById('customerName').value.trim();
+    const consumptionVal = document.getElementById('consumption').value.trim();
+    const customerType   = document.getElementById('customerType').value;
+
+    const requiredFields = [
+      { value: customerName, label: 'Customer Name' },
+      { value: consumptionVal, label: 'Water Consumption' }
+    ];
+
+    let hasError = false;
+    for (let i = 0; i < requiredFields.length; i++) {
+      if (!requiredFields[i].value) {
+        errorMsg.textContent = requiredFields[i].label + ' is required.';
+        errorMsg.classList.add('visible');
+        hasError = true;
+        break;
+      }
+    }
+
+    if (hasError) return;
+
+    const consumption = parseFloat(consumptionVal);
+
+    if (isNaN(consumption) || consumption <= 0) {
+      errorMsg.textContent = 'Please enter a valid water consumption value greater than 0.';
+      errorMsg.classList.add('visible');
+      return;
+    }
+
+    let rate;
+    if (consumption <= 20) {
+      rate = 25.00;
+    } else if (consumption <= 40) {
+      rate = 35.00;
+    } else if (consumption <= 60) {
+      rate = 45.00;
+    } else {
+      rate = 60.00;
+    }
+
+    const amount = consumption * rate;
+
+    let discountRate;
+    switch (customerType) {
+      case 'Senior Citizen':
+        discountRate = 0.25;
+        break;
+      case 'Solo Parent':
+        discountRate = 0.15;
+        break;
+      default:
+        discountRate = 0.00;
+    }
+
+    const discount  = amount * discountRate;
+    const totalBill = amount - discount;
+
+    transactionCount++;
+    document.getElementById('transactionCounter').textContent =
+      'Transactions Processed : ' + transactionCount;
+
+    const sep  = '==============================';
+    const line = '------------------------------';
+
+    const bill =
+      sep + '\n' +
+      '     WATER BILLING\n' +
+      sep + '\n\n' +
+      'Customer Name : ' + customerName + '\n' +
+      'Customer Type : ' + customerType + '\n' +
+      'Water Usage   : ' + consumption + ' cu.m\n' +
+      'Rate          : ₱' + rate.toFixed(2) + ' / cu.m\n' +
+      line + '\n' +
+      'Amount        : ₱' + amount.toFixed(2) + '\n' +
+      'Discount      : ₱' + discount.toFixed(2) + '\n' +
+      line + '\n' +
+      'TOTAL BILL    : ₱' + totalBill.toFixed(2) + '\n' +
+      sep;
+
+    document.getElementById('dividerLine').style.display = 'block';
+    billOutput.textContent = bill;
+    billOutput.classList.add('visible');
+
+    const record = {
+      customerName,
+      consumption,
+      rate,
+      customerType,
+      amount,
+      discount,
+      totalBill
+    };
+
+    transactions.push(record);
+    updateHistory();
+    recordToSheet(record);
+  }
+
+  function updateHistory() {
+    const section = document.getElementById('historySection');
+    const tbody   = document.getElementById('historyBody');
+    section.style.display = 'block';
+    tbody.innerHTML = '';
+
+    for (let i = transactions.length - 1; i >= 0; i--) {
+      const t = transactions[i];
+      const num = transactions.length - i;
+
+      let badgeClass;
+      if (t.customerType === 'Senior Citizen') {
+        badgeClass = 'badge-senior';
+      } else if (t.customerType === 'Solo Parent') {
+        badgeClass = 'badge-solo';
+      } else {
+        badgeClass = 'badge-regular';
+      }
+
+      const tr = document.createElement('tr');
+      tr.innerHTML =
+        '<td>' + num + '</td>' +
+        '<td>' + t.customerName + '</td>' +
+        '<td>' + t.consumption + '</td>' +
+        '<td>₱' + t.rate.toFixed(2) + '</td>' +
+        '<td><span class="badge ' + badgeClass + '">' + t.customerType + '</span></td>' +
+        '<td>₱' + t.amount.toFixed(2) + '</td>' +
+        '<td>₱' + t.discount.toFixed(2) + '</td>' +
+        '<td><strong>₱' + t.totalBill.toFixed(2) + '</strong></td>';
+
+      tbody.appendChild(tr);
+    }
+  }
+
+  function recordToSheet(record) {
+    const formData = new FormData();
+    formData.append('customerName',  record.customerName);
+    formData.append('consumption',   record.consumption);
+    formData.append('rate',          record.rate);
+    formData.append('customerType',  record.customerType);
+    formData.append('amount',        record.amount.toFixed(2));
+    formData.append('discount',      record.discount.toFixed(2));
+    formData.append('totalBill',     record.totalBill.toFixed(2));
+
+    fetch(scriptURL, { method: 'POST', body: formData })
+      .catch(err => console.error('Could not record submission:', err));
+  }
+</script>
+
+</body>
+</html>
